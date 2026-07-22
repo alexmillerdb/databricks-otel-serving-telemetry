@@ -1,0 +1,31 @@
+resources:
+  jobs:
+    feature_store_lakebase:
+      name: "[${bundle.target}] otel-demo · 02 feature store + Lakebase"
+      # Pushed down as notebook widgets → otel_demo.config._resolve. Bound to the bundle vars so
+      # scheduled runs use the deployed catalog/schema/prefix; overridable per-run from the Jobs UI
+      # "Run with different parameters" form.
+      parameters:
+        - name: UC_CATALOG
+          default: ${var.catalog}
+        - name: UC_SCHEMA
+          default: ${var.schema}
+        - name: RESOURCE_PREFIX
+          default: ${var.prefix}
+      tasks:
+        - task_key: feature_store_lakebase
+          notebook_task:
+            notebook_path: ../notebooks/02_feature_store_lakebase.py
+          environment_key: serverless_env
+
+      # Serverless env v5. FE + the Autoscaling SDK (w.postgres, needs >=0.81) and psycopg
+      # are installed on top of the preinstalled v5 libs.
+      environments:
+        - environment_key: serverless_env
+          spec:
+            environment_version: "5"
+            dependencies:
+              - mlflow>=3.12
+              - databricks-feature-engineering>=0.16
+              - databricks-sdk>=0.81
+              - psycopg[binary,pool]>=3.2

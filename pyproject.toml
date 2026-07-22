@@ -1,0 +1,60 @@
+[project]
+name = "otel-serving-telemetry-demo"
+version = "0.1.0"
+description = "Real-time serving telemetry demo for traditional ML — OpenTelemetry → Unity Catalog"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+
+# Versions mirror Databricks Serverless environment version 5 so that IDE ≈ serverless
+# ≈ serving runtime. See:
+# https://docs.databricks.com/aws/en/release-notes/serverless/environment-version/five
+#   env v5: Python 3.12.3 · databricks-connect 18.0.7 · scikit-learn 1.6.1
+#           pandas 2.2.3 · numpy 2.1.3 · pyarrow 21.0.0 · databricks-sdk 0.67.0
+# Exception: mlflow is pinned to latest (>=3.12) per project decision — models get
+# explicit pip_requirements at log time, so serving stays reproducible regardless.
+dependencies = [
+    "mlflow>=3.12",
+    "databricks-connect==18.0.7",
+    "databricks-sdk>=0.67",
+    "scikit-learn==1.6.1",
+    "pandas==2.2.3",
+    "numpy==2.1.3",
+    "pyarrow==21.0.0",
+    # protobuf floor only (not an exact pin): env v5 ships 5.29.4, but the featurestore
+    # group's newer databricks-sdk needs a newer protobuf, and Connect works fine on it.
+    "protobuf>=5.29",
+    "python-dotenv>=1.0",
+    # OpenTelemetry SDK + OTLP/HTTP exporter — the serving pyfunc (serving_model.py) imports
+    # these at module load for Variant B's spans/metrics. Kept here (not a group) so the local
+    # IDE smoke test in nb 03 loads the instrumented model exactly as serving will (IDE≈serving).
+    # opentelemetry-{api,sdk} otherwise arrive only transitively via mlflow, without the exporter.
+    "opentelemetry-sdk>=1.30",
+    "opentelemetry-exporter-otlp-proto-http>=1.30",
+]
+
+[dependency-groups]
+# Feature Store + online store (notebook 02). SDK bump for w.postgres (Autoscaling)
+# is newer than env v5's 0.67 — notebooks %pip it; here it keeps the IDE env consistent.
+featurestore = ["databricks-feature-engineering>=0.16", "databricks-sdk>=0.81"]
+# Variant C (Lakebase log sink) — pooled Postgres connection.
+lakebase = ["psycopg[binary,pool]>=3.2"]
+# Load test driver (Phase 0 baseline → Phase 1 ramp).
+loadtest = ["locust>=2.31"]
+# Local dev only — never shipped to Databricks.
+dev = ["ruff>=0.6", "ipykernel>=6.29"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/otel_demo"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint.per-file-ignores]
+# Databricks notebooks run cell-by-cell: imports legitimately follow %pip/bootstrap
+# cells, so module-level-import-position (E402) doesn't apply.
+"notebooks/*.py" = ["E402"]

@@ -1,0 +1,44 @@
+# This is a Databricks asset bundle definition for databricks-otel-model-serving-telemetry-demo.
+# The Databricks extension requires databricks.yml configuration file.
+# See https://docs.databricks.com/dev-tools/bundles/index.html for documentation.
+
+bundle:
+  name: databricks-otel-model-serving-telemetry-demo
+
+include:
+  - resources/*.yml
+
+# Defaults match otel_demo.config so IDE, notebooks, and bundle resources agree.
+# Override `catalog` (and the target `host`/`profile` below) for your own workspace.
+variables:
+  catalog:
+    default: main
+  schema:
+    default: otel_serving_demo
+  # Resource-name prefix (endpoints + _otel_* tables). Matches otel_demo.config's default and is
+  # pushed to notebooks as the RESOURCE_PREFIX job parameter → widget → _resolve, so the bundle
+  # value drives naming in scheduled runs (not the code default).
+  prefix:
+    default: otel_serving_demo
+  # Lakebase is NOT a DABs resource (no `postgres` resource type; `synced_database_tables`
+  # is deprecated). Notebook 02 provisions it via the SDK; these IDs let the Variant C
+  # endpoint (notebook 06) reference the resulting project/branch/endpoint.
+  lakebase_project_id:
+    default: otel-serving-demo
+  lakebase_endpoint:
+    description: Read-write endpoint path; filled in after notebook 02 provisions Lakebase.
+    default: projects/otel-serving-demo/branches/production/endpoints/primary
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      # Set to your workspace URL, or use a CLI profile (`--profile <name>`) / DATABRICKS_HOST.
+      host: https://<your-workspace>.cloud.databricks.com
+
+  ## Optionally, there could be 'staging' or 'prod' targets here.
+  #
+  # prod:
+  #   workspace:
+  #     host: https://<your-workspace>.cloud.databricks.com

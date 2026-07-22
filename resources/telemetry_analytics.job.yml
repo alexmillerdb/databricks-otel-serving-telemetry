@@ -1,0 +1,30 @@
+resources:
+  jobs:
+    telemetry_analytics:
+      name: "[${bundle.target}] otel-demo · 07 telemetry analytics (queries + correlation + health)"
+      # Pushed down as notebook widgets → otel_demo.config._resolve. Bound to the bundle vars so
+      # scheduled runs use the deployed catalog/schema/prefix; overridable per-run from the Jobs UI
+      # "Run with different parameters" form.
+      parameters:
+        - name: UC_CATALOG
+          default: ${var.catalog}
+        - name: UC_SCHEMA
+          default: ${var.schema}
+        - name: RESOURCE_PREFIX
+          default: ${var.prefix}
+      tasks:
+        - task_key: telemetry_analytics
+          notebook_task:
+            notebook_path: ../notebooks/07_telemetry_analytics.py
+          environment_key: serverless_env
+
+      # Serverless env v5. SDK bump (serving export_metrics, >=0.81) + mlflow. The notebook runs
+      # Spark SQL against the _otel_* tables and parses /metrics — no psycopg/FE/OTel deps here
+      # (the OTel SDK ships in the model artifact, not this analytics job).
+      environments:
+        - environment_key: serverless_env
+          spec:
+            environment_version: "5"
+            dependencies:
+              - databricks-sdk>=0.81
+              - mlflow>=3.12

@@ -1,0 +1,34 @@
+resources:
+  jobs:
+    serving_model:
+      name: "[${bundle.target}] otel-demo · 03 servable pyfunc"
+      # Pushed down as notebook widgets → otel_demo.config._resolve. Bound to the bundle vars so
+      # scheduled runs use the deployed catalog/schema/prefix; overridable per-run from the Jobs UI
+      # "Run with different parameters" form.
+      parameters:
+        - name: UC_CATALOG
+          default: ${var.catalog}
+        - name: UC_SCHEMA
+          default: ${var.schema}
+        - name: RESOURCE_PREFIX
+          default: ${var.prefix}
+      tasks:
+        - task_key: serving_model
+          notebook_task:
+            notebook_path: ../notebooks/03_serving_model.py
+          environment_key: serverless_env
+
+      # Serverless env v5. mlflow>=3.12 for logging; the OTel SDK + OTLP/HTTP exporter are
+      # imported by the instrumented pyfunc at load time (so the smoke test can load_model);
+      # the SDK bump (w.postgres, >=0.81) and psycopg back the local Variant-C sink smoke test.
+      # No FE libs — nb 03 doesn't touch Feature Engineering (features arrive in the request).
+      environments:
+        - environment_key: serverless_env
+          spec:
+            environment_version: "5"
+            dependencies:
+              - mlflow>=3.12
+              - databricks-sdk>=0.81
+              - psycopg[binary,pool]>=3.2
+              - opentelemetry-sdk>=1.30
+              - opentelemetry-exporter-otlp-proto-http>=1.30
